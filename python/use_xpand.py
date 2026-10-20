@@ -522,7 +522,7 @@ class xpand_class:
 		R,Z,divB = self.div()
 		plt.figure(figsize = (7,9))
 		plt.contourf(R[k,:,:], Z[k,:,:], np.log10(np.abs(divB[k,:,:])), np.linspace(-14,0,128), extend = 'both')
-		plt.axes().set_aspect('equal')
+		plt.gca().set_aspect('equal')
 		C = plt.colorbar(pad = 0.01, extend = 'both', ticks = np.arange(-14,1))
 		C.set_label('$\\log_{10}(|\\nabla\\cdot B|)$', rotation = 270, va = 'bottom')
 		plt.xlabel('R [m]')

@@ -447,8 +447,8 @@ class xpand_class:
 			NRNP = len(data[data[:,2] == data[0,2],2])
 			NPNZ = len(data[data[:,0] == data[0,0],0])
 			self.NZ = int(round((NRNZ * NPNZ / float(NRNP))**0.5))
-			self.NR = NRNZ/self.NZ
-			self.Np = NPNZ/self.NZ
+			self.NR = int(NRNZ/self.NZ)
+			self.Np = int(NPNZ/self.NZ)
 			print('NR =', self.NR, ', Nphi =', self.Np, ', NZ =', self.NZ)
 
 			R = data[:,0].reshape(self.Np, self.NZ, self.NR)

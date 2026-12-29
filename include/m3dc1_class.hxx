@@ -34,6 +34,7 @@ Unfortunatelky, there is no way to tell from an M3D-C1 output file, if ProbeG wa
 #include <andi.hxx>
 #include <fusion_io_defs.h>
 #include <fusion_io_c.h>
+#include <hdf5.h>
 #include <io_class.hxx>
 
 using namespace blitz;
@@ -69,6 +70,7 @@ private:
 	double ZmAxis_a[Nphi];				// Z array of magnetic axis at various phi
 
 	// Member-Functions
+	int read_m3dc1_geometry(const char* filename);
 	void chk_linear(int response);
 	int make_A(int response);
 	int make_psi(void);
@@ -83,6 +85,7 @@ public:
 	int Np;						// public counterpart of Nphi
 	int nfiles;					// actual number of files
 	bool nonlinear;				// flag if run is linear or not
+	bool is_stell;               // true only for a primary source with igeometry = 1
 	int imag[nfiles_max];		// handle for magnetic fields
 	int ia;						// handle for the vector potential
 	double RmAxis;				// average R of magnetic axis
@@ -115,6 +118,7 @@ M3DC1::M3DC1()
 {
 nfiles = 1;				// default: at least one file
 nonlinear = true;		// to be on the safe side
+is_stell = false;
 Np = Nphi;
 RmAxis = 0;
 ZmAxis = 0;
@@ -231,6 +235,7 @@ ofs2 << "Loading M3D-C1 output file C1.h5" << endl;
 
 chk = open_source(PAR.response, PAR.response_field);	// load C1.h5
 if(chk != 0) {if(mpi_rank < 1) cout << "Error loading C1.h5 file. Check your m3dc1sup.in file and verify the path to the C1.h5." << endl; EXIT;}
+ofs2 << "Primary M3D-C1 mesh is_stell = " << (is_stell ? "true" : "false") << endl;
 if(nonlinear) PAR.response_field = 2;	// nonlinear runs should only use the full field
 
 if(mpi_rank < 1) cout << "Plasma response (0 = off, 1 = on): " << PAR.response << "\t" << "Field (0 = Eq, 1 = I-coil, 2 = total): " << PAR.response_field << endl;
@@ -267,6 +272,34 @@ for(i=0;i<nfiles;i++)
 }
 }
 
+// FusionIO's FIO_GEOMETRY describes the coordinate system, not the mesh.
+// Keep missing or unreadable metadata distinct from an explicit igeometry=0.
+int M3DC1::read_m3dc1_geometry(const char* filename)
+{
+	const hid_t file = H5Fopen(filename, H5F_ACC_RDONLY, H5P_DEFAULT);
+	if(file < 0) return -1;
+
+	int geometry = -1;
+	if(H5Aexists(file, "igeometry") > 0)
+	{
+		const hid_t attr = H5Aopen(file, "igeometry", H5P_DEFAULT);
+		if(attr >= 0)
+		{
+			const hid_t space = H5Aget_space(attr);
+			if(space >= 0)
+			{
+				if(H5Sget_simple_extent_npoints(space) == 1 &&
+				   H5Aread(attr, H5T_NATIVE_INT, &geometry) < 0)
+					geometry = -1;
+				H5Sclose(space);
+			}
+			H5Aclose(attr);
+		}
+	}
+	H5Fclose(file);
+	return geometry;
+}
+
 // ----------------- open_source ------------------------------------------------------------------------------------------
 int M3DC1::open_source(int response, int response_field, int flag)
 {
@@ -274,6 +307,7 @@ int i, ierr, ierr2, ierr3;
 
 // open file(s)
 ierr =  fio_open_source(FIO_M3DC1_SOURCE, filenames[0], &(isrc[0]));
+is_stell = (ierr == 0 && read_m3dc1_geometry(filenames[0]) == 1);
 if(ierr != 0) {cout << filenames[0] << " not found" << endl;}
 
 // Set options appropriate to this source

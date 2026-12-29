@@ -17,6 +17,7 @@
 //--------
 #include <la_string.hxx>
 #include <fstream>
+#include <limits>
 #include <sstream>
 #include <blitz/array.h>
 #include <blitz/tinyvec-et.h>
@@ -328,6 +329,13 @@ double Ar,Ap,Az;
 if((PARr.response_field == 0) || (PARr.response_field == 2))
 {
 	#if defined(m3dc1)
+		// Stellarator field lines have no axisymmetric flux diagnostic.
+		if(M3D.is_stell && sigma == 0)
+		{
+			y = psi = psimin = psimax = psiav = Lcmin = dpsidLc = dpsidLcav =
+				std::numeric_limits<double>::quiet_NaN();
+			return 0;
+		}
 		if(M3D.nonlinear)	// in a non-linear run one has to evaluate the vector-potential at various toroidal locations and average
 		{
 			chk = 0; y = 0;

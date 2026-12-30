@@ -563,6 +563,11 @@ if(gpu_flag)
 }
 #endif
 
+#ifdef m3dc1
+// Only CPU laminar field lines using the M3D-C1 equilibrium or total field.
+M3D.allow_gfile_fallback = !(PAR.sigma == 0 && (PAR.response_field == 0 || PAR.response_field == 2));
+#endif
+
 // Master only (Node 0)
 //--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 if(mpi_rank < 1)
@@ -779,6 +784,9 @@ if(mpi_rank < 1)
 				for(i=1;i<=N_slave_use;i++)
 				{
 					// Set and store initial condition
+#ifdef m3dc1
+					M3D.field_failed = false;
+#endif
 					if(PAR.create_flag == 6)	// creates regular grid from theta and phi at psi = const.
 					{
 						FLT.set_surface(i,N_slave,PAR.Rmin,PAR.Rmax,Zmin_slave,Zmax_slave,NZ_slave);	// here Rmin = thetamin and Zmin = phimin; max respectively
@@ -872,6 +880,13 @@ if(mpi_rank < 1)
 					//if(chk == -1) {pitch = 0; yaw = 0;}
 					chk = getBfield(FLT.R, FLT.Z, FLT.phi/rTOd, B_R, B_Z, B_phi, EQD, PAR);
 					if(chk == -1) {B_R = 0; B_Z = 0; B_phi = 0;}
+#ifdef m3dc1
+					if(M3D.field_failed)
+					{
+						B_R = B_Z = B_phi = std::numeric_limits<double>::quiet_NaN();
+						skip_connect = 1;
+					}
+#endif
 
 					// check if particle/field line left the system during the first integration step
 					// this does not update/change any FLT parameters
@@ -894,6 +909,10 @@ if(mpi_rank < 1)
 
 					// Follow fieldline to walls
 					if(skip_connect == 0) chk = FLT.connect(ntor,length,psimin,psimax,psiav,PAR.itt,PAR.MapDirection);
+#ifdef m3dc1
+					if(M3D.field_failed)
+						ntor = length = psimin = psiav = std::numeric_limits<double>::quiet_NaN();
+#endif
 
 					// Store results
 					results_all(tag,3,i) = ntor;
@@ -971,6 +990,9 @@ if(mpi_rank > 0)
 		for(i=1;i<=N_slave_use;i++)
 		{
 			// Set and store initial condition
+#ifdef m3dc1
+			M3D.field_failed = false;
+#endif
 			if(PAR.create_flag == 6)	// creates regular grid from theta and phi at psi = const.
 			{
 				FLT.set_surface(i,N_slave,PAR.Rmin,PAR.Rmax,Zmin_slave,Zmax_slave,NZ_slave);	// here Rmin = thetamin and Zmin = phimin; max respectively
@@ -1064,6 +1086,13 @@ if(mpi_rank > 0)
 			//if(chk == -1) {pitch = 0; yaw = 0;}
 			chk = getBfield(FLT.R, FLT.Z, FLT.phi/rTOd, B_R, B_Z, B_phi, EQD, PAR);
 			if(chk == -1) {B_R = 0; B_Z = 0; B_phi = 0;}
+#ifdef m3dc1
+			if(M3D.field_failed)
+			{
+				B_R = B_Z = B_phi = std::numeric_limits<double>::quiet_NaN();
+				skip_connect = 1;
+			}
+#endif
 
 			// check if particle/field line left the system during the first integration step
 			// this does not update/change any FLT parameters
@@ -1086,6 +1115,10 @@ if(mpi_rank > 0)
 
 			// Follow field line to wall
 			if(skip_connect == 0) chk = FLT.connect(ntor,length,psimin,psimax,psiav,PAR.itt,PAR.MapDirection);
+#ifdef m3dc1
+			if(M3D.field_failed)
+				ntor = length = psimin = psiav = std::numeric_limits<double>::quiet_NaN();
+#endif
 
 			// Store results
 			results(3,i) = ntor;

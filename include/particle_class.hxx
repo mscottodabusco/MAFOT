@@ -521,6 +521,9 @@ dpsidLcav = 0;
 if(MapDirection >= 0)
 {
 	chk = mapit(itt,1);
+#ifdef m3dc1
+	if(M3D.field_failed) return -1;
+#endif
 	ntor = fabs(phi-phistart)/360.0;
 	length = Lc;
 	psimintotal = psimin;
@@ -554,6 +557,9 @@ Lmfp_total = Lmfpstart;
 if(MapDirection <= 0)
 {
 	chk = mapit(itt,-1);
+#ifdef m3dc1
+	if(M3D.field_failed) return -1;
+#endif
 	ntor += fabs(phi-phistart)/360.0;
 	length += Lc;
 	if(psimin < psimintotal) psimintotal = psimin;

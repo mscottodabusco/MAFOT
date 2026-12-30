@@ -85,6 +85,8 @@ public:
 	int Np;						// public counterpart of Nphi
 	int nfiles;					// actual number of files
 	bool nonlinear;				// flag if run is linear or not
+	bool allow_gfile_fallback;   // Allow g-file substitution if a stellarator field evaluation fails
+	bool field_failed;           // retained across both directions of one launch
 	bool is_stell;               // true only for a primary source with igeometry = 1
 	int imag[nfiles_max];		// handle for magnetic fields
 	int ia;						// handle for the vector potential
@@ -119,6 +121,8 @@ M3DC1::M3DC1()
 nfiles = 1;				// default: at least one file
 nonlinear = true;		// to be on the safe side
 is_stell = false;
+allow_gfile_fallback = true;
+field_failed = false;
 Np = Nphi;
 RmAxis = 0;
 ZmAxis = 0;
@@ -147,6 +151,7 @@ for(i=0;i<nfiles;i++)
 	#else
 		chk += fio_eval_field(imag[i], coord, B);
 	#endif
+	if(is_stell && !allow_gfile_fallback && chk != 0) return chk;
 	Br += B[0]; Bp += B[1]; Bz += B[2];
 }
 return chk;

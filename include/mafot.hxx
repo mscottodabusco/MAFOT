@@ -132,8 +132,14 @@ case -2:
 #ifdef m3dc1
 case 0: case 2: 	// M3D-C1: equilibrium field or total field
 	chk = M3D.getB(R, phi, Z, br, bp, bz);
-	if(chk != 0) // field eval failed, probably outside of M3DC1 domain -> fall back to g-file equilibrium
+	if(chk != 0)
 	{
+		if(M3D.is_stell && !M3D.allow_gfile_fallback)
+		{
+			M3D.field_failed = true;
+			return -1;
+		}
+		// Fall back to the g-file equilibrium.
 		chk2 = EQD.get_psi(R,Z,psi,dpsidr,dpsidz);
 		if(chk2 == -1) {ofs2 << "Point is outside of EFIT grid" << endl; B_R=0; B_Z=0; B_phi=1; return -1;}	// integration of this point terminates
 
